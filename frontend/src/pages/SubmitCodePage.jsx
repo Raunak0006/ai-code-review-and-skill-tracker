@@ -51,10 +51,28 @@ const SubmitCodePage = () => {
 
       <form onSubmit={handleSubmit} className="submit-form">
         <div className="form-group">
-          <label htmlFor="topic">Topic</label>
+          <label htmlFor="topic">Topic Selection</label>
+          <div className="topic-quick-select" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+            {['Check All', 'OOP', 'Collections', 'LINQ', 'Exception Handling', 'Async Programming'].map(t => (
+              <button
+                key={t}
+                type="button"
+                className={`btn btn-sm ${topic === t ? 'btn-primary' : 'btn-outline'}`}
+                style={t === 'Check All' ? { fontWeight: '700', borderColor: '#2563eb' } : {}}
+                onClick={() => setTopic(t)}
+              >
+                {t === 'Check All' ? '✅ Check All (All Topics)' : t}
+              </button>
+            ))}
+          </div>
           <select id="topic" value={topic} onChange={(e) => setTopic(e.target.value)} required>
             <option value="">-- Select Topic --</option>
-            {TOPICS.map(t => <option key={t} value={t}>{t}</option>)}
+            <option value="Check All">✅ Check All (All Topics / Full Review)</option>
+            <option value="OOP">OOP (Object-Oriented Programming)</option>
+            <option value="Collections">Collections</option>
+            <option value="LINQ">LINQ</option>
+            <option value="Exception Handling">Exception Handling</option>
+            <option value="Async Programming">Async Programming</option>
           </select>
         </div>
 
