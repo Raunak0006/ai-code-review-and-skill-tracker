@@ -1,0 +1,22 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+dist/
+build/
+
+# Dependencies
+node_modules/
+packages/
+
+# SQLite databases created locally
+*.db
+*.db-wal
+*.db-shm
+
+# IDE & OS files
+.vs/
+.vscode/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
