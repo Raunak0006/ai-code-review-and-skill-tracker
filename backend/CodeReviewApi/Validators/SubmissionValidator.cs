@@ -4,6 +4,7 @@ namespace CodeReviewApi.Validators
     {
         private static readonly string[] AllowedTopics = new[]
         {
+            "Check All",
             "OOP",
             "Collections",
             "LINQ",

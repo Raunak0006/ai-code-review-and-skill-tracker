@@ -21,12 +21,19 @@ namespace CodeReviewApi.Rules
 
             // Find matching rules
             List<CodeCheckDelegate>? delegates = null;
-            foreach (var key in _ruleRegistry.Keys)
+            if (topicKey == "checkall")
             {
-                if (key.ToLowerInvariant().Replace(" ", "") == topicKey)
+                delegates = _ruleRegistry.Values.SelectMany(v => v).ToList();
+            }
+            else
+            {
+                foreach (var key in _ruleRegistry.Keys)
                 {
-                    delegates = _ruleRegistry[key];
-                    break;
+                    if (key.ToLowerInvariant().Replace(" ", "") == topicKey)
+                    {
+                        delegates = _ruleRegistry[key];
+                        break;
+                    }
                 }
             }
 

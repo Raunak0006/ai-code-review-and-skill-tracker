@@ -50,7 +50,15 @@ namespace CodeReviewApi.Services
             var evalService = new EvaluationService<CodeSubmission>();
             var topicLower = topic.ToLowerInvariant().Replace(" ", "");
 
-            if (topicLower == "oop") evalService.AddRule(oopRule);
+            if (topicLower == "checkall")
+            {
+                evalService.AddRule(oopRule);
+                evalService.AddRule(collectionsRule);
+                evalService.AddRule(linqRule);
+                evalService.AddRule(exceptionRule);
+                evalService.AddRule(asyncRule);
+            }
+            else if (topicLower == "oop") evalService.AddRule(oopRule);
             else if (topicLower == "collections") evalService.AddRule(collectionsRule);
             else if (topicLower == "linq") evalService.AddRule(linqRule);
             else if (topicLower == "exceptionhandling") evalService.AddRule(exceptionRule);

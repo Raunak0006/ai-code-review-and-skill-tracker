@@ -41,7 +41,7 @@ const evaluateDemoCode = (code, topic) => {
   const testResults = [];
   let passedCount = 0;
 
-  if (topic === 'OOP') {
+  const runOop = () => {
     const hasClass = lower.includes('class ');
     feedbacks.push({ ruleName: 'OOP - Class Definition', feedbackMessage: hasClass ? 'Class declared properly' : 'No class declaration found', isPassed: hasClass });
     const hasInheritance = code.includes(':');
@@ -50,34 +50,60 @@ const evaluateDemoCode = (code, topic) => {
     feedbacks.push({ ruleName: 'OOP - Properties', feedbackMessage: hasProps ? 'Properties declared' : 'No properties found', isPassed: hasProps });
     const hasCtor = hasClass && (lower.includes('public ') || lower.includes('private '));
     feedbacks.push({ ruleName: 'OOP - Constructors & Access Modifiers', feedbackMessage: hasCtor ? 'Access modifiers used' : 'No access modifiers found', isPassed: hasCtor });
-  } else if (topic === 'Collections') {
+  };
+
+  const runCollections = () => {
     const hasGeneric = code.includes('List<') || code.includes('Dictionary<') || code.includes('HashSet<');
     feedbacks.push({ ruleName: 'Collections - Generic Collection', feedbackMessage: hasGeneric ? 'Generic collection used' : 'No generic collection found', isPassed: hasGeneric });
     const hasMethod = lower.includes('.add(') || lower.includes('.contains');
     feedbacks.push({ ruleName: 'Collections - Methods', feedbackMessage: hasMethod ? 'Collection operations used' : 'No Add/Contains operations', isPassed: hasMethod });
     const hasLoop = lower.includes('foreach') || lower.includes('for(');
     feedbacks.push({ ruleName: 'Collections - Iteration', feedbackMessage: hasLoop ? 'Collection traversed properly' : 'No loop found', isPassed: hasLoop });
-  } else if (topic === 'LINQ') {
+  };
+
+  const runLinq = () => {
     const hasLinq = lower.includes('.where') || lower.includes('.select') || lower.includes('.orderby') || lower.includes('from ');
     feedbacks.push({ ruleName: 'LINQ - Query/Method Syntax', feedbackMessage: hasLinq ? 'LINQ syntax detected' : 'No LINQ methods found', isPassed: hasLinq });
     const hasLambda = code.includes('=>');
     feedbacks.push({ ruleName: 'LINQ - Lambda Expression', feedbackMessage: hasLambda ? 'Lambda expression used' : 'No lambda expression', isPassed: hasLambda });
     const hasToList = lower.includes('.tolist()') || lower.includes('.toarray()');
     feedbacks.push({ ruleName: 'LINQ - Execution', feedbackMessage: hasToList ? 'Query evaluated with ToList()' : 'Add .ToList() to evaluate query', isPassed: hasToList });
-  } else if (topic === 'Exception Handling') {
+  };
+
+  const runExceptions = () => {
     const hasTry = lower.includes('try');
     feedbacks.push({ ruleName: 'Exceptions - Try Block', feedbackMessage: hasTry ? 'Try block found' : 'No try block', isPassed: hasTry });
     const hasCatch = lower.includes('catch');
     feedbacks.push({ ruleName: 'Exceptions - Catch Block', feedbackMessage: hasCatch ? 'Catch block found' : 'No catch block', isPassed: hasCatch });
     const hasThrow = lower.includes('throw');
     feedbacks.push({ ruleName: 'Exceptions - Throw Statement', feedbackMessage: hasThrow ? 'Explicit throw statement used' : 'No throw statement found', isPassed: hasThrow });
-  } else {
+  };
+
+  const runAsync = () => {
     const hasAsync = lower.includes('async ');
     feedbacks.push({ ruleName: 'Async - Async Keyword', feedbackMessage: hasAsync ? 'Async keyword present' : 'No async modifier', isPassed: hasAsync });
     const hasAwait = lower.includes('await ');
     feedbacks.push({ ruleName: 'Async - Await Keyword', feedbackMessage: hasAwait ? 'Await keyword present' : 'No await expression', isPassed: hasAwait });
     const hasTask = code.includes('Task') || code.includes('Task<');
     feedbacks.push({ ruleName: 'Async - Task Return Type', feedbackMessage: hasTask ? 'Returns Task/Task<T>' : 'Return Task instead of void', isPassed: hasTask });
+  };
+
+  if (topic === 'Check All') {
+    runOop();
+    runCollections();
+    runLinq();
+    runExceptions();
+    runAsync();
+  } else if (topic === 'OOP') {
+    runOop();
+  } else if (topic === 'Collections') {
+    runCollections();
+  } else if (topic === 'LINQ') {
+    runLinq();
+  } else if (topic === 'Exception Handling') {
+    runExceptions();
+  } else {
+    runAsync();
   }
 
   feedbacks.forEach(f => {
@@ -194,17 +220,33 @@ export const getWeakAreas = () =>
     () => {
       const subs = getDemoSubmissions();
       if (!subs.length) return [];
+      const coreTopics = ['OOP', 'Collections', 'LINQ', 'Exception Handling', 'Async Programming'];
       const topicScores = {};
+      coreTopics.forEach(t => { topicScores[t] = []; });
+
       subs.forEach(s => {
-        if (!topicScores[s.topic]) topicScores[s.topic] = [];
-        topicScores[s.topic].push(s.score);
+        if (s.topic === 'Check All') {
+          coreTopics.forEach(t => {
+            const prefix = t === 'Exception Handling' ? 'Exceptions' : t;
+            const topicTests = (s.testResults || []).filter(tr => tr.testCaseName.startsWith(prefix));
+            if (topicTests.length) {
+              const pass = topicTests.filter(tr => tr.isPassed).length;
+              topicScores[t].push((pass / topicTests.length) * 100);
+            }
+          });
+        } else if (topicScores[s.topic]) {
+          topicScores[s.topic].push(s.score);
+        }
       });
+
       const overallAvg = subs.reduce((acc, s) => acc + s.score, 0) / subs.length;
       const weak = [];
       for (const [topic, scores] of Object.entries(topicScores)) {
-        const topicAvg = scores.reduce((a, b) => a + b, 0) / scores.length;
-        if (topicAvg < overallAvg) {
-          weak.push({ topic, averageScore: Math.round(topicAvg * 100) / 100 });
+        if (scores.length) {
+          const topicAvg = scores.reduce((a, b) => a + b, 0) / scores.length;
+          if (topicAvg < overallAvg) {
+            weak.push({ topic, averageScore: Math.round(topicAvg * 100) / 100 });
+          }
         }
       }
       return weak.sort((a, b) => a.averageScore - b.averageScore);

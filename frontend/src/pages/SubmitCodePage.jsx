@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { submitCode } from '../services/api';
 
-const TOPICS = ['OOP', 'Collections', 'LINQ', 'Exception Handling', 'Async Programming'];
+const TOPICS = ['Check All', 'OOP', 'Collections', 'LINQ', 'Exception Handling', 'Async Programming'];
 const MAX_CODE_LENGTH = 10000;
 
 const SubmitCodePage = () => {

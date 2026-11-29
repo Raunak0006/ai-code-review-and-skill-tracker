@@ -114,6 +114,7 @@ namespace CodeReviewApi.Controllers
 
                 var submissions = await _context.Submissions
                     .Where(s => s.StudentId == studentId)
+                    .Include(s => s.TestResults)
                     .ToListAsync();
 
                 if (!submissions.Any())
@@ -121,12 +122,42 @@ namespace CodeReviewApi.Controllers
 
                 var overallAverage = submissions.Average(s => (double)s.Score);
 
-                var weakAreas = submissions
-                    .GroupBy(s => s.Topic)
+                // Analyze performance across the core C# topics, including Check All breakdowns
+                var coreTopics = new[] { "OOP", "Collections", "LINQ", "Exception Handling", "Async Programming" };
+                var topicScores = new Dictionary<string, List<double>>(StringComparer.OrdinalIgnoreCase);
+                foreach (var t in coreTopics) topicScores[t] = new List<double>();
+
+                foreach (var sub in submissions)
+                {
+                    if (string.Equals(sub.Topic, "Check All", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // Extract topic breakdown from test results
+                        foreach (var t in coreTopics)
+                        {
+                            string prefix = t == "Exception Handling" ? "Exception" : t;
+                            var testsForTopic = sub.TestResults
+                                .Where(tr => tr.TestCaseName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                                .ToList();
+
+                            if (testsForTopic.Any())
+                            {
+                                double topicScore = (double)testsForTopic.Count(tr => tr.IsPassed) / testsForTopic.Count * 100;
+                                topicScores[t].Add(topicScore);
+                            }
+                        }
+                    }
+                    else if (topicScores.ContainsKey(sub.Topic))
+                    {
+                        topicScores[sub.Topic].Add(sub.Score);
+                    }
+                }
+
+                var weakAreas = topicScores
+                    .Where(kvp => kvp.Value.Any())
                     .Select(g => new WeakAreaDto
                     {
                         Topic = g.Key,
-                        AverageScore = Math.Round(g.Average(s => (double)s.Score), 2)
+                        AverageScore = Math.Round(g.Value.Average(), 2)
                     })
                     .Where(w => w.AverageScore < overallAverage)
                     .OrderBy(w => w.AverageScore)

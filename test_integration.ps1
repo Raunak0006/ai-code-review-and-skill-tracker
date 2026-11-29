@@ -35,7 +35,8 @@ Write-Host "Backend is running and responding." -ForegroundColor Green
 try {
     # 2. Test Registration & Login
     Write-Host "`n[2/6] Testing Authentication (Register & Login)..." -ForegroundColor Yellow
-    $student1Email = "btech.student1@example.com"
+    $testRunId = [Guid]::NewGuid().ToString().Substring(0, 8)
+    $student1Email = "btech.student1_$testRunId@example.com"
     $student1Pass = "Pass1234!"
     
     $regBody = @{
@@ -232,6 +233,67 @@ public class DataService
     } | ConvertTo-Json) -ContentType "application/json"
     Write-Host "  [Async Programming] Submission ID: $($subAsync.submissionId), Score: $($subAsync.score)%, Feedbacks: $($subAsync.feedbacks.Count), Tests: $($subAsync.testResults.Count)" -ForegroundColor Green
 
+    # Topic 6: Check All (Evaluates all 5 topics simultaneously)
+    $checkAllCode = @"
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+public interface IDataProcessor
+{
+    Task ProcessDataAsync(List<int> numbers, CancellationToken token);
+}
+
+public class ComprehensiveProcessor : IDataProcessor
+{
+    public int ProcessorId { get; set; }
+    private Dictionary<string, int> _cache = new Dictionary<string, int>();
+
+    public ComprehensiveProcessor(int id)
+    {
+        ProcessorId = id;
+    }
+
+    public async Task ProcessDataAsync(List<int> numbers, CancellationToken token)
+    {
+        try
+        {
+            if (numbers == null)
+                throw new ArgumentNullException(nameof(numbers));
+
+            var filtered = numbers
+                .Where(n => n > 0)
+                .Select(n => n * 2)
+                .OrderBy(n => n)
+                .ToList();
+
+            foreach (var n in filtered)
+            {
+                _cache[n.ToString()] = n;
+            }
+
+            await Task.Delay(50, token).ConfigureAwait(false);
+        }
+        catch (ArgumentNullException ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+            throw;
+        }
+        finally
+        {
+            Console.WriteLine("Complete");
+        }
+    }
+}
+"@
+    $subCheckAll = Invoke-RestMethod -Uri "$baseUrl/api/submissions" -Method Post -Headers $headers1 -Body (@{
+        code = $checkAllCode
+        topic = "Check All"
+    } | ConvertTo-Json) -ContentType "application/json"
+    Write-Host "  [Check All] Submission ID: $($subCheckAll.submissionId), Score: $($subCheckAll.score)%, Feedbacks: $($subCheckAll.feedbacks.Count), Tests: $($subCheckAll.testResults.Count)" -ForegroundColor Green
+
     # 4. Test Submissions Retrieval
     Write-Host "`n[4/6] Testing Submissions Retrieval & Details..." -ForegroundColor Yellow
     $mySubs = Invoke-RestMethod -Uri "$baseUrl/api/submissions/my-submissions" -Method Get -Headers $headers1
@@ -268,7 +330,7 @@ public class DataService
 
     # 6. Test Ownership / Authorization Boundary
     Write-Host "`n[6/6] Testing Student Data Isolation & Ownership Protection..." -ForegroundColor Yellow
-    $student2Email = "btech.student2@example.com"
+    $student2Email = "btech.student2_$testRunId@example.com"
     $reg2 = Invoke-RestMethod -Uri "$baseUrl/api/auth/register" -Method Post -Body (@{
         name = "Priya Patel"
         email = $student2Email
