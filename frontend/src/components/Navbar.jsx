@@ -24,6 +24,15 @@ const Navbar = () => {
         </div>
       )}
       <div className="navbar-user">
+        <a
+          href="./AI_Assisted_Code_Review_and_Skill_Tracker_Documentation.pdf"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-sm btn-outline"
+          title="Open Complete Project Documentation PDF"
+        >
+          📄 Docs (PDF)
+        </a>
         {isAuthenticated ? (
           <>
             <span className="user-name">👤 {studentName}</span>
